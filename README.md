@@ -109,6 +109,12 @@ Create a `.env` file in the `/server` directory:
 # MongoDB Atlas Connection
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/recipeasy?retryWrites=true&w=majority
 
+# Frontend origins allowed by CORS (comma separated)
+CLIENT_URLS=https://your-frontend.onrender.com,http://localhost:5173
+
+# Optional: allow any origin (not recommended for production)
+# ALLOW_ALL_CLIENTS=false
+
 # JWT Secret (use a strong random string)
 JWT_SECRET=your-super-secret-jwt-key-change-this
 
@@ -119,6 +125,8 @@ SPOONACULAR_API_KEY=your-spoonacular-api-key
 PORT=5000
 ```
 
+> 🔐 **Deploying the frontend?** Make sure the backend knows which origins are allowed. Set `CLIENT_URLS` to a comma-separated list (for example `CLIENT_URLS=https://final-jcgw.onrender.com,http://localhost:5173`). Render preview URLs or additional domains can be added the same way. Only turn on `ALLOW_ALL_CLIENTS=true` for debugging.
+
 Optionally, configure the client by creating `client/.env`:
 
 ```env
@@ -128,6 +136,26 @@ VITE_API_BASE_URL=http://localhost:5000/api
 # Dev-server proxy target (falls back to the value above without /api)
 VITE_API_PROXY_TARGET=http://localhost:5000
 ```
+
+#### Render Deployment Checklist
+
+If you're deploying the frontend as a static site on Render and the backend as a separate web service:
+
+1. Deploy the Express server (`/server`) as a **Web Service** and note the public URL (for example `https://recipeasy-api.onrender.com`).
+2. Deploy the React app (`/client`) as a **Static Site** and add the following environment variables in the Render dashboard before building:
+   - `VITE_API_BASE_URL=https://recipeasy-api.onrender.com/api`
+   - (optional) `VITE_API_PROXY_TARGET=https://recipeasy-api.onrender.com`
+3. Trigger a new build. The frontend will now send requests to the live backend instead of trying to hit `/api` on the static site (which results in missing recipe data).
+
+#### Runtime API base overrides
+
+If you ever need to update the API target without rebuilding the frontend:
+
+- Append `?apiBase=https://your-api.onrender.com/api` to the site URL. The app stores this override in `localStorage` and removes the query parameter for you.
+- To clear the stored override, visit the site with `?clearApiBase=true`.
+- Advanced deployments can also set `window.__RECIPEASY_API_BASE_URL__` before loading the bundle to inject a runtime base URL.
+
+When no custom value is provided in production builds, the client now falls back to `https://recipeasy-api.onrender.com/api`, ensuring the Render demo stays functional even if an environment variable is missed.
 
 **Getting API Keys:**
 - **MongoDB Atlas**: Create a free cluster at [mongodb.com/atlas](https://mongodb.com/atlas)
